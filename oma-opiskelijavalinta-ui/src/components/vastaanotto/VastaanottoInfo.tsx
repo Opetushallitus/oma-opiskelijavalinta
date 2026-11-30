@@ -19,7 +19,6 @@ import { ExternalLinkParagraph } from '../ExternalLink';
 import { useConfig } from '@/configuration';
 import {
   getAlemmatVastaanotot,
-  getVarallaOlevatYlemmatToiveet,
   getVarallaOlevatYlemmatTuloksetJoissaOnPaatettaviaOpiskeluoikeuksia,
   naytetaankoPeruuntuvatOpiskelupaikat,
   naytetaankoYosVirhe,
@@ -79,9 +78,10 @@ function paatettavatInfo(
     <PaatettavatOikeudetInfo
       oikeudet={tulos.paatettavatOpiskeluOikeudet}
       hakutoive={hakutoive}
-      jonottaaYlempaa={
+      jonottaaYlempaaPaattavallaOikeuksilla={
+        hakemus.priorisoidutHakutoiveet &&
         tulos.vastaanottotila === VastaanottoTila.EHDOLLISESTI_VASTAANOTTANUT &&
-        getVarallaOlevatYlemmatToiveet(hakemus, hakutoive).length > 0
+        varallaOlevatPaatettavat.length > 0
       }
       varaSijojenOikeudetChild={
         varallaOlevatPaatettavat.length > 0 ? (
