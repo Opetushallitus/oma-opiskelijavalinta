@@ -75,14 +75,14 @@ export function PaatettavatOikeudetInfo({
   showLink = true,
   kuvausSyyAvain = 'vastaanotto.yos.kuvaus',
   varaSijojenOikeudetChild,
-  jonottaaYlempaa = false,
+  jonottaaYlempaaPaattavallaOikeuksilla = false,
 }: {
   oikeudet: Array<PaatettavaOpiskeluOikeus>;
   hakutoive: Hakukohde;
   kuvausSyyAvain?: string;
   showLink?: boolean;
   varaSijojenOikeudetChild?: React.ReactNode;
-  jonottaaYlempaa?: boolean;
+  jonottaaYlempaaPaattavallaOikeuksilla?: boolean;
 }) {
   const { t } = useTranslations();
   const dateInfo =
@@ -119,11 +119,12 @@ export function PaatettavatOikeudetInfo({
         </>
       )}
       {isDefined(varaSijojenOikeudetChild) && varaSijojenOikeudetChild}
-      <OphTypography>
-        {dateInfo}
-        {jonottaaYlempaa &&
-          ` ${t('vastaanotto.yos.paattyy-varasijalta-hyvaksyttaessa')}`}
-      </OphTypography>
+      <OphTypography>{dateInfo}</OphTypography>
+      {jonottaaYlempaaPaattavallaOikeuksilla && (
+        <OphTypography>
+          {t('vastaanotto.yos.paattyy-varasijalta-hyvaksyttaessa')}
+        </OphTypography>
+      )}
       {showLink && <PaatettavaOikeusInfoLink />}
     </MultiInfoContainer>
   );

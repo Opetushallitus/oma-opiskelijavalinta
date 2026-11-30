@@ -15,6 +15,7 @@ import { VastaanottoModalContent } from './VastaanottoModalContent';
 import type { DefaultParamType, TFnType, TranslationKey } from '@tolgee/react';
 import {
   getAlemmatVastaanotot,
+  getVarallaOlevatYlemmatTuloksetJoissaOnPaatettaviaOpiskeluoikeuksia,
   hasAlemmatVastaanotot,
   VastaanottoModalParams,
   VastaanottoOption,
@@ -192,8 +193,13 @@ export function VastaanottoRadio({
           modalParams={modalParams}
           hakutoive={hakutoive}
           tulos={tulos}
-          jonottaaYlempaa={
-            valittuVastaanotto === VastaanottoOption.VASTAANOTA_EHDOLLISESTI_KK
+          jonottaaYlempaaPaattavallaOikeuksilla={
+            valittuVastaanotto ===
+              VastaanottoOption.VASTAANOTA_EHDOLLISESTI_KK &&
+            getVarallaOlevatYlemmatTuloksetJoissaOnPaatettaviaOpiskeluoikeuksia(
+              application,
+              hakutoive,
+            ).length > 0
           }
         />
       ),
