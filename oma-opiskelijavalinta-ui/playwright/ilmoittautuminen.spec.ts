@@ -327,6 +327,100 @@ test('Ei näytä ilmoittautumista ehdollisesti hyväksytylle', async ({
   ).toBeHidden();
 });
 
+test('Kertoo maksamattoman lukuvuosimaksun estävän ilmoittautumisen', async ({
+  page,
+}) => {
+  await mockHakemuksetFetch(page, {
+    current: [
+      {
+        ...hakemus1,
+        hakemuksenTulokset: [
+          {
+            ...hakemuksenTulosVastaanotettu,
+            ilmoittautumistila: {
+              ilmoittautumistila: 'EI_TEHTY',
+              ilmoittauduttavissa: false,
+              ilmoittautumisenEstonSyy: 'LUKUVUOSIMAKSU_MAKSAMATTA',
+              ilmoittautumistapa: {
+                nimi: { fi: 'Oili', sv: 'Oili', en: 'Oili' },
+                url: '/oili/',
+              },
+            },
+            ilmoittautumisenAikaleima: null,
+          },
+        ],
+      },
+    ],
+    old: [],
+  });
+  await mockAuthenticatedUser(page);
+  await page.goto('');
+  await expect(
+    page
+      .getByTestId('vastaanotot-hakemus-oid-1')
+      .getByText('Opiskelupaikka vastaanotettu', { exact: true }),
+  ).toBeVisible();
+  const ilmoittautuminen = page.getByTestId(
+    'ilmoittautuminen-hakemus-oid-1-hakukohde-oid-1',
+  );
+  await expect(
+    ilmoittautuminen.getByText('Lukuvuosimaksu on maksamatta'),
+  ).toBeVisible();
+  await expect(
+    ilmoittautuminen.getByText('Voit tehdä lukuvuosi-ilmoittautumisen, kun'),
+  ).toBeVisible();
+  await expect(
+    ilmoittautuminen.getByRole('link', { name: 'Siirry ilmoittautumaan' }),
+  ).toBeHidden();
+  await expect(
+    ilmoittautuminen.getByRole('button', { name: 'Lähetä ilmoittautuminen' }),
+  ).toBeHidden();
+  await expectPageAccessibilityOk(page);
+});
+
+test('Ei kerro lukuvuosimaksun estosta ehdollisesti hyväksytylle', async ({
+  page,
+}) => {
+  await mockHakemuksetFetch(page, {
+    current: [
+      {
+        ...hakemus1,
+        hakemuksenTulokset: [
+          {
+            ...hakemuksenTulosVastaanotettu,
+            ilmoittautumistila: {
+              ilmoittautumistila: 'EI_TEHTY',
+              ilmoittauduttavissa: false,
+              ilmoittautumisenEstonSyy: 'LUKUVUOSIMAKSU_MAKSAMATTA',
+              ilmoittautumistapa: {
+                nimi: { fi: 'Oili', sv: 'Oili', en: 'Oili' },
+                url: '/oili/',
+              },
+            },
+            ilmoittautumisenAikaleima: null,
+            ehdollisestiHyvaksyttavissa: true,
+          },
+        ],
+      },
+    ],
+    old: [],
+  });
+  await mockAuthenticatedUser(page);
+  await page.goto('');
+  await expect(
+    page
+      .getByTestId('vastaanotot-hakemus-oid-1')
+      .getByText('Opiskelupaikka vastaanotettu', { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText('Lukuvuosimaksu on maksamatta')).toBeHidden();
+  await expect(
+    page.getByRole('link', { name: 'Siirry ilmoittautumaan' }),
+  ).toBeHidden();
+  await expect(
+    page.getByRole('button', { name: 'Lähetä ilmoittautuminen' }),
+  ).toBeHidden();
+});
+
 test('Näyttää ja ilmoittautuu kevätkaudelle kun hakukohteeseen on sellainen määritelty', async ({
   page,
 }) => {
