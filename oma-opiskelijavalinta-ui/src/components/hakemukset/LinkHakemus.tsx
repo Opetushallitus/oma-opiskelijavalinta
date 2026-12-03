@@ -8,8 +8,8 @@ import { useTranslations } from '@/hooks/useTranslations';
 function LinkHakemusContent() {
   const { t } = useTranslations();
   const { data: hakemukset } = useSuspenseQuery({
-    queryKey: ['hakemukset'],
-    queryFn: getHakemukset,
+    queryKey: ['hakemukset', 'link'],
+    queryFn: () => getHakemukset('link'),
   });
 
   if (hakemukset.current.concat(hakemukset.old).length > 1) {

@@ -9,6 +9,9 @@ import {
 } from './valinta-tulos-types';
 import type { Hakemus, Hakemukset, PaymentState } from './hakemus-types';
 import { isTruthy } from 'remeda';
+import type { AuthMethod } from './auth/auth-types';
+import { getLanguage } from './getLanguage';
+import type { Language } from '@/types/ui-types';
 
 type Ohjausparametrit = {
   hakukierrosPaattyy?: number | null;
@@ -49,8 +52,37 @@ async function fetchHakemukset() {
   );
 }
 
-function convertToHakemus(app: HakemusResponse, muokkausUrl: string): Hakemus {
-  const modifyLink = app.secret ? `${muokkausUrl}=${app.secret}` : null;
+type MuokkausUrlit = {
+  muokkausUrl: string;
+  sessioMuokkausUrl: string;
+  lang: Language;
+};
+
+/**
+ * Hakemuksen muokkauslinkki. Suomi.fi- tai eIDAS-tunnistautunut (cas) avaa hakemuksen hakemuspalvelussa
+ * kirjautumisellaan, linkillä tunnistautunut salaisuudella. Linkki näytetään vain, jos hakemuspalvelu on
+ * palauttanut hakemukselle salaisuuden, kuten ennen tätä muutosta. Kirjautumislinkkiin välitetään kieli, jotta
+ * mahdollinen uudelleenkirjautuminen näytetään hakijan kielellä.
+ */
+function muokkausLinkki(
+  app: HakemusResponse,
+  authMethod: AuthMethod,
+  urlit: MuokkausUrlit,
+): string | null {
+  if (!app.secret) {
+    return null;
+  }
+  return authMethod === 'cas'
+    ? `${urlit.sessioMuokkausUrl}/${app.oid}?lang=${urlit.lang}`
+    : `${urlit.muokkausUrl}=${app.secret}`;
+}
+
+function convertToHakemus(
+  app: HakemusResponse,
+  authMethod: AuthMethod,
+  urlit: MuokkausUrlit,
+): Hakemus {
+  const modifyLink = muokkausLinkki(app, authMethod, urlit);
   const hakukierrosPaattyy = app.ohjausparametrit?.hakukierrosPaattyy;
   const valintaTuloksetJulkaistaanHakijoilleAlkaa =
     app.ohjausparametrit?.valintaTuloksetJulkaistaanHakijoilleAlkaa;
@@ -83,15 +115,21 @@ function convertToHakemus(app: HakemusResponse, muokkausUrl: string): Hakemus {
   };
 }
 
-export async function getHakemukset(): Promise<Hakemukset> {
+export async function getHakemukset(
+  authMethod: AuthMethod,
+): Promise<Hakemukset> {
   const config = await getConfiguration();
   const response = await fetchHakemukset();
-  const muokkausUrl = config.routes.hakemukset.muokkausUrl;
+  const urlit = {
+    muokkausUrl: config.routes.hakemukset.muokkausUrl,
+    sessioMuokkausUrl: config.routes.hakemukset.sessioMuokkausUrl,
+    lang: getLanguage(),
+  };
   const current = response.data.current
-    .map((app) => convertToHakemus(app, muokkausUrl))
+    .map((app) => convertToHakemus(app, authMethod, urlit))
     .sort((a, b) => b.submitted - a.submitted);
   const old = response.data.old
-    .map((app) => convertToHakemus(app, muokkausUrl))
+    .map((app) => convertToHakemus(app, authMethod, urlit))
     .sort((a, b) => b.submitted - a.submitted);
   return { current, old };
 }

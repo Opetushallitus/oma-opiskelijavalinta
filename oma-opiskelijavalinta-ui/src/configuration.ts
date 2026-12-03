@@ -42,6 +42,8 @@ export const getConfiguration = async () => {
       hakemukset: {
         hakemuksetUrl: `${BACKEND_API}/hakemukset`,
         muokkausUrl: `${HAKIJA_DOMAIN}/hakemus?modify`,
+        // Kirjautuneena (Suomi.fi/eIDAS) hakemus avataan hakemuspalvelun oppija-istunnolla salaisuuden sijaan.
+        sessioMuokkausUrl: `${HAKIJA_DOMAIN}/hakemus/auth/application`,
       },
       ilmoittautuminen: `${BACKEND_API}/ilmoittautuminen`,
       vastaanotto: `${BACKEND_API}/vastaanotto`,
