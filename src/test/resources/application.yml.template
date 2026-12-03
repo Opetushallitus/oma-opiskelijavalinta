@@ -3,8 +3,8 @@ host:
 
 oma-opiskelijavalinta:
   cas:
-    username: PLACEHOLDER_PAKKOLLINEN
-    password: PLACEHOLDER_PAKKOLLINEN
+    username: PLACEHOLDER_PAKOLLINEN
+    password: PLACEHOLDER_PAKOLLINEN
   s3:
     region: dummy
     bucket: dummy
@@ -18,11 +18,11 @@ oili:
 
 web:
   url:
-    cas: PLACEHOLDER_MANDATORY
+    cas: PLACEHOLDER_PAKOLLINEN
     cas-login: ${web.url.cas}/login
 
 viestinvalityspalvelu:
-  url: PLACEHOLDER_PAKKOLLINEN
+  url: PLACEHOLDER_PAKOLLINEN
 
 logging:
   level:
@@ -47,8 +47,8 @@ server:
       timeout: 4h
 
 oauth2:
-  client: PLACEHOLDER_PAKKOLLINEN
-  secret: PLACEHOLDER_PAKKOLLINEN
+  client: PLACEHOLDER_PAKOLLINEN
+  secret: PLACEHOLDER_PAKOLLINEN
 
 spring:
   security:

@@ -193,7 +193,7 @@ export function VastaanottoRadio({
           modalParams={modalParams}
           hakutoive={hakutoive}
           tulos={tulos}
-          jonottaaYlempaaPaattavallaOikeuksilla={
+          jonottaaYlempaaPaatettavillaOikeuksilla={
             valittuVastaanotto ===
               VastaanottoOption.VASTAANOTA_EHDOLLISESTI_KK &&
             getVarallaOlevatYlemmatTuloksetJoissaOnPaatettaviaOpiskeluoikeuksia(
