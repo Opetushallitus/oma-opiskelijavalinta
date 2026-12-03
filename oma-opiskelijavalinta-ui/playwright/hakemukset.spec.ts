@@ -90,6 +90,10 @@ test('Näyttää käyttäjän ajankohtaiset hakemukset', async ({ page }) => {
   await expect(
     activehakemukset.getByRole('link', { name: 'Muokkaa hakemusta' }),
   ).toHaveAttribute('title', 'Muokkaa hakemusta');
+  // Kirjautunut avaa hakemuksen hakemuspalvelussa istunnollaan, ei salaisuudella
+  await expect(
+    activehakemukset.getByRole('link', { name: 'Muokkaa hakemusta' }),
+  ).toHaveAttribute('href', /\/hakemus\/auth\/application\/hakemus-oid-\d+$/);
   await expect(
     activehakemukset.getByRole('link', { name: 'Näytä hakemus' }),
   ).toHaveAttribute('title', 'Näytä hakemus');
