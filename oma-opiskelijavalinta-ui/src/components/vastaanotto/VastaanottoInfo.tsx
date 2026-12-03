@@ -78,7 +78,7 @@ function paatettavatInfo(
     <PaatettavatOikeudetInfo
       oikeudet={tulos.paatettavatOpiskeluOikeudet}
       hakutoive={hakutoive}
-      jonottaaYlempaaPaattavallaOikeuksilla={
+      jonottaaYlempaaPaatettavillaOikeuksilla={
         hakemus.priorisoidutHakutoiveet &&
         tulos.vastaanottotila === VastaanottoTila.EHDOLLISESTI_VASTAANOTTANUT &&
         varallaOlevatPaatettavat.length > 0
