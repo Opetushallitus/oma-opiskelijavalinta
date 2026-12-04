@@ -412,6 +412,15 @@ test('Ei kerro lukuvuosimaksun estosta ehdollisesti hyväksytylle', async ({
       .getByTestId('vastaanotot-hakemus-oid-1')
       .getByText('Opiskelupaikka vastaanotettu', { exact: true }),
   ).toBeVisible();
+  const vastaanotot = page.getByTestId('vastaanotot-hakemus-oid-1');
+  await expect(
+    vastaanotot.getByText('Ehdollinen', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    vastaanotot.getByText(
+      'Huomioithan, että opiskelijavalintasi on ehdollinen',
+    ),
+  ).toBeVisible();
   await expect(page.getByText('Lukuvuosimaksu on maksamatta')).toBeHidden();
   await expect(
     page.getByRole('link', { name: 'Siirry ilmoittautumaan' }),
