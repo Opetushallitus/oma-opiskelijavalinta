@@ -5,9 +5,11 @@ import fi.oph.opiskelijavalinta.clients.ValintaTulosServiceClient
 import fi.oph.opiskelijavalinta.mockdata.VTSMockData.{
   ehdollinenTulos,
   hakutoive1Hyvaksytty,
-  hakutoiveEhdollisestiHyvaksytty
+  hakutoiveEhdollisestiHyvaksytty,
+  hakutoiveSitovastiVastaanotettu
 }
 import fi.oph.opiskelijavalinta.model.{
+  HakemuksenTulosRaw,
   Hakukohde,
   Ilmoittautumistapa,
   Ilmoittautumistila,
@@ -19,6 +21,7 @@ import fi.oph.opiskelijavalinta.model.{
   TranslatedName
 }
 import fi.oph.opiskelijavalinta.security.{MigriJsonWebToken, OiliJsonWebToken}
+import com.fasterxml.jackson.databind.node.ObjectNode
 import org.junit.jupiter.api.{Assertions, Test, TestInstance}
 import org.junit.jupiter.api.TestInstance.Lifecycle
 import org.mockito.{ArgumentMatchers, Mockito}
@@ -127,6 +130,62 @@ class VTSServiceTest {
     Assertions.assertEquals(true, hakutoiveenTulosEnriched.ehdollisestiHyvaksyttavissa.getOrElse(false))
     Assertions.assertFalse(hakutoiveenTulosEnriched.ehdollisenHyvaksymisenEhto.isEmpty)
     Assertions.assertEquals("Muu syy", hakutoiveenTulosEnriched.ehdollisenHyvaksymisenEhto.get.fi)
+  }
+
+  private def vtsVastausIlmoittautumistilalla(ilmoittautumistila: Ilmoittautumistila): String =
+    objectMapper.writeValueAsString(
+      HakemuksenTulosRaw(
+        hakuOid = Some(HAKU_OID),
+        hakemusOid = Some(HAKEMUS_OID),
+        hakijaOid = Some(HAKIJA_OID),
+        hakutoiveet = List(hakutoiveSitovastiVastaanotettu.copy(ilmoittautumistila = Some(ilmoittautumistila)))
+      )
+    )
+
+  @Test
+  def valittaaLukuvuosimaksunIlmoittautumisenEstonSyyn(): Unit = {
+    Mockito.when(mockKoutaService.getHakukohde(ArgumentMatchers.anyString())).thenReturn(hakukohdeEiYosPiirissa)
+    Mockito
+      .when(vtsClient.getValinnanTulokset(HAKU_OID, HAKEMUS_OID))
+      .thenReturn(
+        Right(
+          vtsVastausIlmoittautumistilalla(
+            Ilmoittautumistila(
+              ilmoittautumisaika = None,
+              ilmoittautumistila = Some("EI_TEHTY"),
+              ilmoittauduttavissa = Some(false),
+              ilmoittautumistapa = None,
+              ilmoittautumisenEstonSyy = Some("LUKUVUOSIMAKSU_MAKSAMATTA")
+            )
+          )
+        )
+      )
+    val tulos = vtsService.getValinnanTulokset(HAKIJA_OID, HAKU_OID, HAKEMUS_OID)
+    Assertions.assertEquals(
+      Some("LUKUVUOSIMAKSU_MAKSAMATTA"),
+      tulos.get.hakutoiveet.head.ilmoittautumistila.flatMap(_.ilmoittautumisenEstonSyy)
+    )
+  }
+
+  @Test
+  def tulkitseeEstonSyynPuuttuvaksiKunVtsEiPalautaKenttaa(): Unit = {
+    Mockito.when(mockKoutaService.getHakukohde(ArgumentMatchers.anyString())).thenReturn(hakukohdeEiYosPiirissa)
+    val json = objectMapper.readTree(
+      vtsVastausIlmoittautumistilalla(
+        Ilmoittautumistila(
+          ilmoittautumisaika = None,
+          ilmoittautumistila = Some("EI_TEHTY"),
+          ilmoittauduttavissa = Some(true),
+          ilmoittautumistapa = None
+        )
+      )
+    )
+    json.get("hakutoiveet").get(0).get("ilmoittautumistila").asInstanceOf[ObjectNode].remove("ilmoittautumisenEstonSyy")
+    Mockito
+      .when(vtsClient.getValinnanTulokset(HAKU_OID, HAKEMUS_OID))
+      .thenReturn(Right(objectMapper.writeValueAsString(json)))
+    val tulos = vtsService.getValinnanTulokset(HAKIJA_OID, HAKU_OID, HAKEMUS_OID)
+    Assertions.assertEquals(None, tulos.get.hakutoiveet.head.ilmoittautumistila.flatMap(_.ilmoittautumisenEstonSyy))
   }
 
   @Test
