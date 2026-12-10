@@ -64,6 +64,13 @@ object VTSMockData {
     List.empty
   )
 
+  val hakutoiveSitovastiVastaanotettu: HakutoiveenTulos = hakutoiveEhdollisestiHyvaksytty.copy(
+    vastaanottotila = Some("VASTAANOTTANUT_SITOVASTI"),
+    vastaanotettavuustila = Some("EI_VASTAANOTETTAVISSA"),
+    ehdollisestiHyvaksyttavissa = Some(false),
+    ehdollisenHyvaksymisenEhtoKoodi = None
+  )
+
   val ehdollinenTulos: HakemuksenTulosRaw = HakemuksenTulosRaw(
     hakuOid = Some("HAKU-OID-1"),
     hakemusOid = Some("HAKEMUS-OID-1"),
