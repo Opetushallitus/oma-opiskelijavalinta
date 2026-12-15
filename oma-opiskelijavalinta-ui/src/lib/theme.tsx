@@ -34,6 +34,16 @@ export const notDesktop = (theme: Theme) => theme.breakpoints.down('md');
 
 export const THEME_OVERRIDES: ThemeOptions = {
   components: {
+    MuiButton: {
+      styleOverrides: {
+        root: {
+          '&.Mui-focusVisible': {
+            outline: `2px solid ${ophColors.black}`,
+            outlineOffset: '2px',
+          },
+        },
+      },
+    },
     MuiDialog: {
       defaultProps: {
         fullWidth: true,
