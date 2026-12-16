@@ -5,7 +5,6 @@ import {
   Dialog,
   DialogContent,
   DialogTitle,
-  IconButton,
   useTheme,
 } from '@mui/material';
 import {
@@ -173,16 +172,16 @@ export default function KkHakemusmaksuInfo({ hakemus }: { hakemus: Hakemus }) {
             }}
           >
             {t('kk-hakemusmaksu.info-dialog.otsikko')}
-            <IconButton
+            <OphButton
+              startIcon={<CloseIcon />}
               aria-label={t('yleinen.sulje')}
               onClick={handleClose}
               sx={{
                 color: ophColors.grey900,
                 alignSelf: 'flex-start',
+                padding: 0,
               }}
-            >
-              <CloseIcon />
-            </IconButton>
+            />
           </DialogTitle>
           {/* Alareunus jättää tilaa Sulje-napin kohdistusreunukselle, jota vieritettävä sisältöalue muuten leikkaa */}
           <DialogContent
