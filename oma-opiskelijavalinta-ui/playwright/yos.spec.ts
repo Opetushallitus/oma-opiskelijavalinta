@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { clone } from 'remeda';
 import {
   mockHakemuksetFetch,
   mockAuthenticatedUser,
@@ -95,6 +96,11 @@ test('Näyttää päättyvät opiskeluoikeudet kk-haun vastaanotossa', async ({
     vastaanotot.getByText('Opiskeluoikeutesi päätetään'),
   ).toBeVisible();
   await expect(
+    vastaanotot.getByText(
+      'Jos tulet hyväksytyksi ylempään hakutoiveeseen varasijalta',
+    ),
+  ).toBeHidden();
+  await expect(
     vastaanotot.getByRole('link', { name: 'Lisätietoja yhden' }),
   ).toBeVisible();
 
@@ -124,7 +130,7 @@ test('Näyttää päättyvät opiskeluoikeudet kk-haun vastaanotossa', async ({
   ).toBeVisible();
 });
 
-test('Näyttää päättyvät opiskeluoikeudet kun jonotetaan ylempää', async ({
+test('Näyttää päättyvät opiskeluoikeudet kun jonotetaan ylempää, eikä näytä lisäinfotekstiä kun ylemmällä ei ole päätettäviä opiskeluoikeuksia', async ({
   page,
 }) => {
   const tulokset: Array<HakutoiveenTulosDto> = [
@@ -149,6 +155,11 @@ test('Näyttää päättyvät opiskeluoikeudet kun jonotetaan ylempää', async 
   await expect(
     vastaanotot.getByText('Opiskeluoikeutesi päätetään ennen uuden'),
   ).toBeVisible();
+  await expect(
+    vastaanotot.getByText(
+      'Jos tulet hyväksytyksi ylempään hakutoiveeseen varasijalta',
+    ),
+  ).toBeHidden();
 
   await vastaanotot.getByText('Luovun jonotuksesta ja muutan').click();
   await vastaanotot.getByRole('button', { name: 'Lähetä vastaus' }).click();
@@ -174,7 +185,129 @@ test('Näyttää päättyvät opiskeluoikeudet kun jonotetaan ylempää', async 
   await expect(
     luopumisModal.getByText('Opiskeluoikeutesi päätetään ennen uuden'),
   ).toBeVisible();
+  await expect(
+    luopumisModal.getByText(
+      'Jos tulet hyväksytyksi ylempään hakutoiveeseen varasijalta',
+    ),
+  ).toBeHidden();
 });
+
+test('Ei näytä ylemmän varasijan lisätietoa jonotuksesta luopumisen vahvistuksessa', async ({
+  page,
+}) => {
+  const tulokset = hakemuksenTuloksiaYlempiVarallaAlempiHyvaksytty.map(
+    (tulos, index) => ({
+      ...tulos,
+      paatettavatOpiskeluOikeudet:
+        index === 0
+          ? PAATETTAVAT_OPISKELUOIKEUDET_VARASIJALLA
+          : PAATETTAVAT_OPISKELUOIKEUDET,
+    }),
+  );
+  await setup(page, { ...hakemus1, hakemuksenTulokset: tulokset });
+  const vastaanotot = page.getByTestId('vastaanotot-hakemus-oid-1');
+  const lisatieto =
+    'Jos tulet hyväksytyksi ylempään hakutoiveeseen varasijalta';
+  await expect(vastaanotot.getByText(lisatieto)).toBeVisible();
+
+  await vastaanotot.getByText('Luovun jonotuksesta ja muutan').click();
+  await vastaanotot.getByRole('button', { name: 'Lähetä vastaus' }).click();
+
+  const luopumisModal = page.getByRole('dialog', {
+    name: 'Vahvista jonotuksesta luopuminen',
+  });
+  await expect(luopumisModal).toBeVisible();
+  await expect(
+    luopumisModal.getByRole('heading', {
+      name: 'Aiemmat opiskeluoikeutesi pää',
+    }),
+  ).toBeVisible();
+  await expect(
+    luopumisModal.getByText('Opiskeluoikeutesi päätetään ennen uuden'),
+  ).toBeVisible();
+  await expect(luopumisModal.getByText(lisatieto)).toBeHidden();
+});
+
+for (const [ylemmallaOikeuksia, alemmallaOikeuksia] of [
+  [true, false],
+  [false, true],
+  [true, true],
+  [false, false],
+] as const) {
+  test(`Ehdollisesti vastaanotetun paikan päättymistiedot: ylemmällä oikeuksia=${ylemmallaOikeuksia}, alemmalla oikeuksia=${alemmallaOikeuksia}`, async ({
+    page,
+  }) => {
+    const tulokset = hakemuksenTuloksiaYlempiVarallaAlempiHyvaksytty.map(
+      (tulos, index) => ({
+        ...tulos,
+        paatettavatOpiskeluOikeudet: (
+          index === 0 ? ylemmallaOikeuksia : alemmallaOikeuksia
+        )
+          ? PAATETTAVAT_OPISKELUOIKEUDET
+          : [],
+      }),
+    );
+    await setup(page, { ...hakemus1, hakemuksenTulokset: tulokset });
+    const vastaanotot = page.getByTestId('vastaanotot-hakemus-oid-1');
+    await expect(vastaanotot).toBeVisible();
+    await expect(
+      vastaanotot.getByText('Opiskeluoikeutesi päätetään ennen uuden'),
+    ).toBeVisible({ visible: alemmallaOikeuksia || ylemmallaOikeuksia });
+    await expect(
+      vastaanotot.getByText(
+        'Jos tulet hyväksytyksi ylempään hakutoiveeseen varasijalta',
+      ),
+    ).toBeVisible({ visible: ylemmallaOikeuksia });
+  });
+}
+
+for (const jonottaaYlempaa of [true, false]) {
+  for (const [ylemmallaOikeuksia, alemmallaOikeuksia] of [
+    [true, false],
+    [false, true],
+    [true, true],
+    [false, false],
+  ] as const) {
+    test(`Vastaanoton vahvistuksen lisätieto: jonottaa=${jonottaaYlempaa}, ylemmällä oikeuksia=${ylemmallaOikeuksia}, alemmalla oikeuksia=${alemmallaOikeuksia}`, async ({
+      page,
+    }) => {
+      const tulokset =
+        hakemuksenTuloksiaYlempiVarallaAlempiEhdollisestiVastaanotettavissa.map(
+          (tulos, index) => ({
+            ...tulos,
+            paatettavatOpiskeluOikeudet: (
+              index === 0 ? ylemmallaOikeuksia : alemmallaOikeuksia
+            )
+              ? PAATETTAVAT_OPISKELUOIKEUDET
+              : [],
+          }),
+        );
+      await setup(page, { ...hakemus1, hakemuksenTulokset: tulokset });
+      const vastaanotot = page.getByTestId('vastaanotot-hakemus-oid-1');
+      await vastaanotot
+        .getByRole('radio', {
+          name: jonottaaYlempaa
+            ? 'Otan tämän opiskelupaikan vastaan. Jään myös jonottamaan'
+            : 'Otan tämän opiskelupaikan vastaan sitovasti. En jää jonottamaan',
+        })
+        .click();
+      await vastaanotot.getByRole('button', { name: 'Lähetä vastaus' }).click();
+
+      const modal = page.getByLabel('Vahvista opiskelupaikan vastaanotto');
+      await expect(modal).toBeVisible();
+      await expect(
+        modal.getByText('Opiskeluoikeutesi päätetään ennen uuden'),
+      ).toBeVisible({
+        visible: alemmallaOikeuksia || (jonottaaYlempaa && ylemmallaOikeuksia),
+      });
+      await expect(
+        modal.getByText(
+          'Jos tulet hyväksytyksi ylempään hakutoiveeseen varasijalta',
+        ),
+      ).toBeVisible({ visible: jonottaaYlempaa && ylemmallaOikeuksia });
+    });
+  }
+}
 
 test('Näyttää päättyvät opiskeluoikeudet vastaanotetussa hakemuksessa', async ({
   page,
@@ -218,8 +351,9 @@ test('Näyttää päättyvät opiskeluoikeudet vastaanotetussa hakemuksessa', as
 test('Lähettää ehdollisen vastaanoton päätettävillä opintooikeuksilla onnistuneesti', async ({
   page,
 }) => {
-  const tulokset =
-    hakemuksenTuloksiaYlempiVarallaAlempiEhdollisestiVastaanotettavissa;
+  const tulokset = clone(
+    hakemuksenTuloksiaYlempiVarallaAlempiEhdollisestiVastaanotettavissa,
+  );
   tulokset[1]!.paatettavatOpiskeluOikeudet = PAATETTAVAT_OPISKELUOIKEUDET;
   await setup(page, {
     ...hakemus1,
@@ -261,8 +395,9 @@ test('Lähettää ehdollisen vastaanoton päätettävillä opintooikeuksilla onn
       });
     },
   );
-  const tuloksetResponse =
-    hakemuksenTuloksiaYlempiVarallaAlempiVastaanotettuEhdollinen;
+  const tuloksetResponse = clone(
+    hakemuksenTuloksiaYlempiVarallaAlempiVastaanotettuEhdollinen,
+  );
   tuloksetResponse[1]!.naytetytPaatettavatOpiskeluoikeudet =
     PAATETTAVAT_OPISKELUOIKEUDET;
 
@@ -321,7 +456,7 @@ test('Lähettää ehdollisen vastaanoton päätettävillä opintooikeuksilla onn
 test('Varasijoilla olevat päätettävät opiskeluoikeudet näytetään', async ({
   page,
 }) => {
-  const tulokset = hakemuksenTuloksiaYlempiVarallaAlempiHyvaksytty;
+  const tulokset = clone(hakemuksenTuloksiaYlempiVarallaAlempiHyvaksytty);
   tulokset[0]!.paatettavatOpiskeluOikeudet =
     PAATETTAVAT_OPISKELUOIKEUDET_VARASIJALLA;
   tulokset[1]!.paatettavatOpiskeluOikeudet = PAATETTAVAT_OPISKELUOIKEUDET;
@@ -370,7 +505,7 @@ test('Varasijoilla olevat päätettävät opiskeluoikeudet näytetään', async 
 test('Varasijoilla olevat päätettävät opiskeluoikeudet näytetään vaikka vastaanotettavalla ei niitä olisikaan', async ({
   page,
 }) => {
-  const tulokset = hakemuksenTuloksiaYlempiVarallaAlempiHyvaksytty;
+  const tulokset = clone(hakemuksenTuloksiaYlempiVarallaAlempiHyvaksytty);
   tulokset[0]!.paatettavatOpiskeluOikeudet =
     PAATETTAVAT_OPISKELUOIKEUDET_VARASIJALLA;
   await setup(page, {
@@ -388,6 +523,11 @@ test('Varasijoilla olevat päätettävät opiskeluoikeudet näytetään vaikka v
   await expect(vastaanotot.getByText('Poraaja', { exact: true })).toBeHidden();
   await expect(
     vastaanotot.getByText('Opiskeluoikeutesi päätetään ennen uuden'),
+  ).toBeVisible();
+  await expect(
+    vastaanotot.getByText(
+      'Jos tulet hyväksytyksi ylempään hakutoiveeseen varasijalta',
+    ),
   ).toBeVisible();
 
   await expect(
@@ -416,8 +556,9 @@ test('Varasijoilla olevat päätettävät opiskeluoikeudet näytetään vaikka v
 test('Lähettää ehdollisen vastaanoton päätettävillä opintooikeuksilla onnistuneesti joilla on varasijoja', async ({
   page,
 }) => {
-  const tulokset =
-    hakemuksenTuloksiaYlempiVarallaAlempiEhdollisestiVastaanotettavissa;
+  const tulokset = clone(
+    hakemuksenTuloksiaYlempiVarallaAlempiEhdollisestiVastaanotettavissa,
+  );
   tulokset[0]!.paatettavatOpiskeluOikeudet =
     PAATETTAVAT_OPISKELUOIKEUDET_VARASIJALLA;
   tulokset[1]!.paatettavatOpiskeluOikeudet = PAATETTAVAT_OPISKELUOIKEUDET;
@@ -482,8 +623,9 @@ test('Lähettää ehdollisen vastaanoton päätettävillä opintooikeuksilla onn
       });
     },
   );
-  const tuloksetResponse =
-    hakemuksenTuloksiaYlempiVarallaAlempiVastaanotettuEhdollinen;
+  const tuloksetResponse = clone(
+    hakemuksenTuloksiaYlempiVarallaAlempiVastaanotettuEhdollinen,
+  );
   tuloksetResponse[1]!.naytetytPaatettavatOpiskeluoikeudet =
     PAATETTAVAT_OPISKELUOIKEUDET;
 

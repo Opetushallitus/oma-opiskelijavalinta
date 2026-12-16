@@ -1,28 +1,37 @@
-## Oma Opiskelijavalinta
+# Oma Opiskelijavalinta
 
 [![Build](https://github.com/Opetushallitus/oma-opiskelijavalinta/actions/workflows/build.yml/badge.svg)](https://github.com/Opetushallitus/oma-opiskelijavalinta/actions/workflows/build.yml)
 
 Opiskelijan henkilökohtainen palvelu liittyen opiskelijavalintoihin.
 
-### Taustapalvelu
+## Lokaaliympäristön asentaminen
 
-Aja juurihakemistossa `./generate_certs.sh` luodaksesi certifikaatit lokaaliin käyttöön.
+1. Aja juurihakemistossa `./generate_certs.sh` luodaksesi certifikaatit lokaaliin käyttöön.
+2. Luo gitignoressa oleva `src/test/resources/application-dev.yml` kopioimalla `src/test/resources/application.yml.template` pohjaksi, jos tiedostoa ei vielä ole.
+3. Aseta tekstillä `PLACEHOLDER_PAKOLLINEN` merkityt arvot haluamasi ympäristön parametreista tai salaisuuksista. Pohja on tehty hahtuva-ympäristöä vasten.
+   1. Parametrien/salaisuuksien arvot saa haettu ympäristön Parameter Store:sta AWS:stä, tai käyttäen `cloud-base`-repon olevalla skriptillä `config.py` tai `ecs-exec.sh` (kontissa tiedosto `oph-configuration/oma-opiskelijavalinta.yml`). Salaisuuksien nimet löydät (toistaiseksi) [täältä](https://github.com/Opetushallitus/cloud-base/blob/master/aws/templates/stacks.json#L1267-L1310) - parametrin `oma-opiskelijavalinta.cas.username` nimi ei ole listattu tosta, mutta löytyy Parameter Store:sta tai kontista käyttäen `ecs-exec.sh` skriptiä.
+4. Luo tiedosto `oma-opiskelijavalinta-ui/.env.development.local` käyttäen `.env.example`-tiedostoa pohjana. Aseta käyttöliittymän ympäristö vastaamaan backendin ympäristöä.
 
-Luo .gitignoressa oleva `application-dev.yml` tiedosto `test/resources` - kansioon, kopioi sinne samassa kansiossa oleva application.yml.template pohjaksi.
-Aseta tarvittavien muuttujien arvot haluamasi testiympäristön salaisuuksista.
+Jos vaihdat ympäristöä, muista myös päivittää parametrin `spring.security.ouath2.resourceserver.jwt.issuer-uri` arvon (ei merkattu tekstillä `PLACEHOLDER_PAKOLLINEN`). Jokaisen ympäristön arvot ovat:
 
-#### Käynnistäminen
+```yml
+# Hahtuva
+issuer-uri: https://hahtuva.otuva.opintopolku.fi/kayttooikeus-service
 
-1. Käynnistä lokaali sovellus ajamalla luokka fi.oph.suorituspalvelu.DevApp. Käynnistyksen
-   yhteydessä käynnistetään myös postgres-kanta
-   - TAI VAIHTOEHTOISESTI Käynnistä postgres-kanta erikseen komennolla
-   `docker run --name oma-opiskelijavalinta-postgres -e POSTGRES_USER=app -e POSTGRES_PASSWORD=app -e POSTGRES_DB=test -p 55455:5432 -d postgres:17` 
-   ja käynnistä fi.oph.suorituspalvelu.DevApp ympäristömuuttujalla NO_DB=true
-2. Mene osoitteeseen: https://localhost:8555/oma-opiskelijavalinta/swagger (uudelleenohjaa kirjautumiseen untuvan cas:iin), kaikkia kutsuja
-   pitäisi pystyä kokeilemaan esimerkkiparametreilla
-3. Järjestelmän tilaa voi seurata kannasta (salasana on "app"): psql -U app --host localhost --port 55455 -d omaopiskelijavalinta
+# Untuva
+issuer-uri: https://dev.otuva.opintopolku.fi/kayttooikeus-service
 
-#### Testien ajaminen
+# Pallero/QA
+issuer-uri: https://qa.otuva.opintopolku.fi/kayttooikeus-service
+```
+
+## Backendin ja tietokannan käynnistäminen
+
+1. Käynnistä lokaali sovellus ajamalla luokka `fi.oph.suorituspalvelu.DevApp`. Käynnistyksen yhteydessä käynnistetään myös postgres-kanta - TAI VAIHTOEHTOISESTI Käynnistä postgres-kanta erikseen komennolla `docker run --name oma-opiskelijavalinta-postgres -e POSTGRES_USER=app -e POSTGRES_PASSWORD=app -e POSTGRES_DB=test -p 55455:5432 -d postgres:17` ja käynnistä `fi.oph.suorituspalvelu.DevApp` ympäristömuuttujalla `NO_DB=true`
+2. Mene osoitteeseen: <https://localhost:8555/oma-opiskelijavalinta/swagger>, sinut uudelleenohjataan kirjautumaan CAS:iin. Kaikkia kutsuja pitäisi pystyä kokeilemaan esimerkkiparametreilla
+3. Järjestelmän tilaa voi seurata kannasta (salasana on "app"): `psql -U app --host localhost --port 55455 -d omaopiskelijavalinta`
+
+### Testien ajaminen
 
 Yksikkö- ja integraatiotestit voi ajaa suorittamalla:
 
@@ -32,26 +41,24 @@ Yksittäisen testiluokan ajaminen submoduulista:
 
 `mvn test -Dtest=HealthCheckIntegraatioTest`
 
-### Käyttöliittymäkehitys
+## Käyttöliittymäkehitys
 
-Käyttöliittymää ajetaan lokaalia taustapalvelua ja testiopintopolkua (oletuksena) vasten.
+Käyttöliittymää ajetaan lokaalia backendiä ja tietokantaa, eli nämä pitää olla käynnissä samaan aikaan.
 
-Voit yliajaa mitä testiympäristöä vasten käyttöliittymää ajetaan laittamalla `.env.development.local` tiedostoon 
-`.env.example` tiedostosta löytyvät muuttujat.
+### Käynnistäminen
 
-#### Käynnistäminen
+1. Mene polkuun `oma-opiskelijavalinta-ui`
+2. Asenna riippuvuudet ajamalla `pnpm i`
+3. Käynnistä ajamalla `pnpm run dev`
+4. Mene osoitteeseen <https://localhost:3777/oma-opiskelijavalinta>
 
-1. Asenna riippuvuudet ajamalla `pnpm i`
-2. Käynnistä ajamalla `pnpm run dev`
-3. Mene osoitteeseen https://localhost:3777/oma-opiskelijavalinta
-
-#### Yksikkötestien ajaminen
+### Yksikkötestien ajaminen
 
 Tapahtuu komennolla:
 
 `pnpm test`
 
-#### Playwright-testien ajaminen lokaalisti
+### Playwright-testien ajaminen lokaalisti
 
 Käynnistä ensin käyttöliittymä komennolla:
 
@@ -67,7 +74,7 @@ Tai komentorivillä vain halutulla selaimella:
 
 Komennot ajetaan oma-opiskelijavalinta-ui -hakemistossa.
 
-### Tuotantokonfiguraatiot
+## Tuotantokonfiguraatiot
 
 Jos suorituskykyä varten tarvitsee säätää http-clientien thread poolin kokoa, timeoutteja tai muita vastaavia, oletuskonfiguraation voi yliajaa asettamalla ympäristömuuttujan tai JVM args
 

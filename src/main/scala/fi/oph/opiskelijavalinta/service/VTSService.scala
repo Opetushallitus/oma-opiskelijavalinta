@@ -96,7 +96,7 @@ class VTSService @Autowired (
 
     var yosCheckFailed                                                          = false
     var opiskeluOikeudetJotkaVastaanottoPaattaa: List[PaatettavaOpiskeluOikeus] = List.empty
-    (vastaanotettavissa(tulos), tulos.hakukohdeOid) match {
+    (vastaanotettavissa(tulos) || varasijalla(tulos), tulos.hakukohdeOid) match {
       case (true, Some(hakukohdeOid)) if kuuluuYosPiiriin(hakukohdeOid) =>
         try {
           opiskeluOikeudetJotkaVastaanottoPaattaa =

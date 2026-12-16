@@ -78,6 +78,11 @@ function paatettavatInfo(
     <PaatettavatOikeudetInfo
       oikeudet={tulos.paatettavatOpiskeluOikeudet}
       hakutoive={hakutoive}
+      jonottaaYlempaaPaatettavillaOikeuksilla={
+        hakemus.priorisoidutHakutoiveet &&
+        tulos.vastaanottotila === VastaanottoTila.EHDOLLISESTI_VASTAANOTTANUT &&
+        varallaOlevatPaatettavat.length > 0
+      }
       varaSijojenOikeudetChild={
         varallaOlevatPaatettavat.length > 0 ? (
           <VarasijoillaOlevatPaatettavatOikeudet

@@ -13,6 +13,7 @@ import {
   VastaanottoTila,
   type HakutoiveenTulosDto,
 } from '@/lib/valinta-tulos-types';
+import { clone } from 'remeda';
 
 test('Näyttää jonotustilassa olevan hakutoiveen', async ({ page }) => {
   await setup(page);
@@ -181,7 +182,7 @@ test('Lähettää vastaanoton onnistuneesti', async ({ page }) => {
   await page.route(
     '**/api/valintatulos/hakemus/hakemus-oid-1/**',
     async (route) => {
-      const tulos = hakemuksenTuloksiaYlempiVarallaAlempiHyvaksytty;
+      const tulos = clone(hakemuksenTuloksiaYlempiVarallaAlempiHyvaksytty);
       if (tulos[1]) {
         tulos[1].vastaanotettavuustila = 'EI_VASTAANOTETTAVISSA';
         tulos[1].vastaanottotila = VastaanottoTila.VASTAANOTTANUT_SITOVASTI;

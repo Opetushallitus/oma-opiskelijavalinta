@@ -21,6 +21,8 @@ import fi.oph.opiskelijavalinta.model.{
 import fi.oph.opiskelijavalinta.security.{MigriJsonWebToken, OiliJsonWebToken}
 import org.junit.jupiter.api.{Assertions, Test, TestInstance}
 import org.junit.jupiter.api.TestInstance.Lifecycle
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.mockito.{ArgumentMatchers, Mockito}
 
 @TestInstance(Lifecycle.PER_METHOD)
@@ -210,6 +212,45 @@ class VTSServiceTest {
     Assertions.assertEquals("NukeTehdas", oikeus.organisaatioNimi.fi)
     Assertions.assertEquals("Räjäyttäjä", oikeus.supaNimi.fi)
     Assertions.assertEquals(false, tulos.get.hakutoiveet.head.yosCheckFailed)
+  }
+
+  @ParameterizedTest
+  @CsvSource(Array("VARALLA,true", "VARALLA,false", "HYLATTY,true", "KESKEN,true"))
+  def hakeeVarasijallaOlevanOikeudetVainYosPiirissa(valintatila: String, yosPiirissa: Boolean): Unit = {
+    val hakutoive = hakutoiveEhdollisestiHyvaksytty.copy(
+      hakukohdeOid = Some(HAKUKOHDE_OID),
+      valintatila = Some(valintatila),
+      vastaanotettavuustila = Some("EI_VASTAANOTETTAVISSA"),
+      ehdollisestiHyvaksyttavissa = Some(false)
+    )
+    Mockito
+      .when(vtsClient.getValinnanTulokset(HAKU_OID, HAKEMUS_OID))
+      .thenReturn(Right(objectMapper.writeValueAsString(ehdollinenTulos.copy(hakutoiveet = List(hakutoive)))))
+    Mockito
+      .when(mockKoutaService.getHakukohde(HAKUKOHDE_OID))
+      .thenReturn(hakukohdeYosPiirissa.copy(kuuluuYosinPiiriin = Some(yosPiirissa)))
+    val oikeudet = List(
+      PaatettavaOpiskeluOikeus(
+        virtaOpiskeluOikeusId = "tunniste",
+        organisaatioOid = "",
+        organisaatioNimi = TranslatedName("Korkeakoulu", "", ""),
+        supaNimi = TranslatedName("Tutkinto", "", ""),
+        virtaNimi = TranslatedName("", "", "")
+      )
+    )
+    Mockito
+      .when(mockSupaService.haePaattyvatOpiskeluOikeudet(HAKIJA_OID, HAKU_OID, HAKUKOHDE_OID))
+      .thenReturn(oikeudet)
+
+    val tulos = vtsService.getValinnanTulokset(HAKIJA_OID, HAKU_OID, HAKEMUS_OID).get.hakutoiveet.head
+    if (valintatila == "VARALLA" && yosPiirissa) {
+      Assertions.assertEquals(oikeudet, tulos.paatettavatOpiskeluOikeudet)
+      Mockito.verify(mockSupaService).haePaattyvatOpiskeluOikeudet(HAKIJA_OID, HAKU_OID, HAKUKOHDE_OID)
+    } else {
+      Assertions.assertTrue(tulos.paatettavatOpiskeluOikeudet.isEmpty)
+      Mockito.verifyNoInteractions(mockSupaService)
+    }
+    Assertions.assertFalse(tulos.yosCheckFailed)
   }
 
   @Test
