@@ -80,8 +80,8 @@ function EpaonnistuneetHakemuksetList() {
   const { t } = useTranslations();
 
   const { data: hakemukset } = useSuspenseQuery({
-    queryKey: ['hakemukset'],
-    queryFn: getHakemukset,
+    queryKey: ['hakemukset', 'cas'],
+    queryFn: () => getHakemukset('cas'),
   });
 
   const epaonnistuneet = [...hakemukset.current, ...hakemukset.old].filter(
@@ -99,8 +99,8 @@ function HakemuksetList() {
   const { t } = useTranslations();
 
   const { data: hakemukset } = useSuspenseQuery({
-    queryKey: ['hakemukset'],
-    queryFn: getHakemukset,
+    queryKey: ['hakemukset', 'cas'],
+    queryFn: () => getHakemukset('cas'),
   });
 
   const nonFailed = hakemukset.current.filter((h) => !h.enrichmentFailed);
@@ -118,8 +118,8 @@ function MenneetHakemuksetList() {
   const { t } = useTranslations();
 
   const { data: hakemukset } = useSuspenseQuery({
-    queryKey: ['hakemukset'],
-    queryFn: getHakemukset,
+    queryKey: ['hakemukset', 'cas'],
+    queryFn: () => getHakemukset('cas'),
   });
 
   const nonFailed = hakemukset.old.filter((h) => !h.enrichmentFailed);
