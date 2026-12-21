@@ -34,6 +34,7 @@ export async function mockHakemuksetFetch(
   hakemukset?: {
     current: Array<Record<string, string | object | boolean | number | null>>;
     old: Array<Record<string, string | object | boolean | number | null>>;
+    sessioMuokkaus?: boolean;
   },
 ) {
   const hakemuksetToReturn = JSON.stringify(

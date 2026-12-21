@@ -10,6 +10,7 @@ oma-opiskelijavalinta:
   s3:
     region: {{viestintapalvelu_downloadfiles_s3_region}}
     bucket: {{viestintapalvelu_downloadfiles_s3_bucket}}
+  sessiomuokkaus: {{ oma_opiskelijavalinta_sessiomuokkaus_enabled | default('true') }}
 
 migri:
   key: {{oma_opiskelijavalinta_migri_crypto_hmac_key}}
