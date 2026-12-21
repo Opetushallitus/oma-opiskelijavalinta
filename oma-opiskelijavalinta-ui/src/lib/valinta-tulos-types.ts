@@ -83,9 +83,14 @@ export type JonokohtainenTulostieto = Omit<
   valintatila: Valintatila;
 };
 
+export enum IlmoittautumisenEstonSyy {
+  LUKUVUOSIMAKSU_MAKSAMATTA = 'LUKUVUOSIMAKSU_MAKSAMATTA',
+}
+
 export type Ilmoittautuminen = {
   ilmoittautumistila?: string | null;
   ilmoittauduttavissa: boolean;
+  ilmoittautumisenEstonSyy?: IlmoittautumisenEstonSyy | null;
   ilmoittautumistapa?: { nimi: TranslatedName; url: string };
   ilmoittautumisenAikaleima?: string | null;
 };

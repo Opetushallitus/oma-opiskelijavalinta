@@ -79,7 +79,8 @@ case class Ilmoittautumistila(
   ilmoittautumisaika: Option[Map[String, String]],
   ilmoittautumistila: Option[String],
   ilmoittauduttavissa: Option[Boolean],
-  ilmoittautumistapa: Option[Ilmoittautumistapa]
+  ilmoittautumistapa: Option[Ilmoittautumistapa],
+  ilmoittautumisenEstonSyy: Option[String] = None
 )
 
 case class JonokohtainenTulostieto(
