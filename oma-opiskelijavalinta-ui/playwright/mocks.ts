@@ -369,6 +369,7 @@ export const hakemus5JatkuvaHaku: HakemusResponse = {
 export const defaultMockHakemukset: HakemuksetResponse = {
   current: [hakemus1, hakemus2],
   old: [],
+  sessioMuokkaus: true,
 };
 
 export const hakemuksenTulosVarasijalla: HakutoiveenTulosDto = {

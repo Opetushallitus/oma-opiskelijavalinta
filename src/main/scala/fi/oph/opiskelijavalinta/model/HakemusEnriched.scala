@@ -19,4 +19,9 @@ case class HakemusEnriched(
   vtsFailed: Boolean = false
 )
 
-case class HakemuksetEnriched(current: Seq[HakemusEnriched], old: Seq[HakemusEnriched])
+// sessioMuokkaus kertoo käyttöliittymälle, avataanko hakemus hakemuspalvelussa kirjautumisella vai salaisuudella.
+case class HakemuksetEnriched(
+  current: Seq[HakemusEnriched],
+  old: Seq[HakemusEnriched],
+  sessioMuokkaus: Boolean = false
+)
