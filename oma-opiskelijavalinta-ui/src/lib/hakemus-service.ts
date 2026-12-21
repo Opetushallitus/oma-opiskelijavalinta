@@ -1,4 +1,5 @@
 import { client } from '@/http-client';
+import { queryOptions } from '@tanstack/react-query';
 import { getConfiguration } from '@/configuration';
 import type { TranslatedName } from './localization/localization-types';
 import type { Haku, Hakukohde } from './kouta-types';
@@ -9,7 +10,6 @@ import {
 } from './valinta-tulos-types';
 import type { Hakemus, Hakemukset, PaymentState } from './hakemus-types';
 import { isTruthy } from 'remeda';
-import type { AuthMethod } from './auth/auth-types';
 import { getLanguage } from './getLanguage';
 import type { Language } from '@/types/ui-types';
 
@@ -43,6 +43,8 @@ export type HakemusResponse = {
 export type HakemuksetResponse = {
   current: Array<HakemusResponse>;
   old: Array<HakemusResponse>;
+  // Avataanko hakemus hakemuspalvelussa kirjautumisella. Palvelin päättää kytkimen ja kirjautumistavan perusteella.
+  sessioMuokkaus?: boolean;
 };
 
 async function fetchHakemukset() {
@@ -59,30 +61,30 @@ type MuokkausUrlit = {
 };
 
 /**
- * Hakemuksen muokkauslinkki. Suomi.fi- tai eIDAS-tunnistautunut (cas) avaa hakemuksen hakemuspalvelussa
- * kirjautumisellaan, linkillä tunnistautunut salaisuudella. Linkki näytetään vain, jos hakemuspalvelu on
+ * Hakemuksen muokkauslinkki. Kun palvelin sallii (Suomi.fi- tai eIDAS-kirjautunut ja kytkin päällä), hakemus
+ * avataan hakemuspalvelussa kirjautumisella, muuten salaisuudella. Linkki näytetään vain, jos hakemuspalvelu on
  * palauttanut hakemukselle salaisuuden, kuten ennen tätä muutosta. Kirjautumislinkkiin välitetään kieli, jotta
  * mahdollinen uudelleenkirjautuminen näytetään hakijan kielellä.
  */
 function muokkausLinkki(
   app: HakemusResponse,
-  authMethod: AuthMethod,
+  sessioMuokkaus: boolean,
   urlit: MuokkausUrlit,
 ): string | null {
   if (!app.secret) {
     return null;
   }
-  return authMethod === 'cas'
+  return sessioMuokkaus
     ? `${urlit.sessioMuokkausUrl}/${app.oid}?lang=${urlit.lang}`
     : `${urlit.muokkausUrl}=${app.secret}`;
 }
 
 function convertToHakemus(
   app: HakemusResponse,
-  authMethod: AuthMethod,
+  sessioMuokkaus: boolean,
   urlit: MuokkausUrlit,
 ): Hakemus {
-  const modifyLink = muokkausLinkki(app, authMethod, urlit);
+  const modifyLink = muokkausLinkki(app, sessioMuokkaus, urlit);
   const hakukierrosPaattyy = app.ohjausparametrit?.hakukierrosPaattyy;
   const valintaTuloksetJulkaistaanHakijoilleAlkaa =
     app.ohjausparametrit?.valintaTuloksetJulkaistaanHakijoilleAlkaa;
@@ -115,9 +117,7 @@ function convertToHakemus(
   };
 }
 
-export async function getHakemukset(
-  authMethod: AuthMethod,
-): Promise<Hakemukset> {
+export async function getHakemukset(): Promise<Hakemukset> {
   const config = await getConfiguration();
   const response = await fetchHakemukset();
   const urlit = {
@@ -125,14 +125,22 @@ export async function getHakemukset(
     sessioMuokkausUrl: config.routes.hakemukset.sessioMuokkausUrl,
     lang: getLanguage(),
   };
+  const sessioMuokkaus = response.data.sessioMuokkaus === true;
   const current = response.data.current
-    .map((app) => convertToHakemus(app, authMethod, urlit))
+    .map((app) => convertToHakemus(app, sessioMuokkaus, urlit))
     .sort((a, b) => b.submitted - a.submitted);
   const old = response.data.old
-    .map((app) => convertToHakemus(app, authMethod, urlit))
+    .map((app) => convertToHakemus(app, sessioMuokkaus, urlit))
     .sort((a, b) => b.submitted - a.submitted);
   return { current, old };
 }
+
+// Hakemukset haetaan kaikkiin listoihin samalla kyselyllä, ja palvelin päättää linkkien muodon kirjautumistavan
+// mukaan, joten kirjautumistapaa ei tarvitse välittää.
+export const hakemuksetQueryOptions = queryOptions({
+  queryKey: ['hakemukset'],
+  queryFn: getHakemukset,
+});
 
 export function getKelaUrl(
   tulokset: Array<HakutoiveenTulos>,
