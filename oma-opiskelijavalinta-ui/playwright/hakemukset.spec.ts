@@ -118,6 +118,23 @@ test('Näyttää käyttäjän ajankohtaiset hakemukset', async ({ page }) => {
   ).toBeVisible();
 });
 
+test('Muokkauslinkki käyttää salaisuutta, kun sessiolinkki ei ole käytössä', async ({
+  page,
+}) => {
+  await mockHakemuksetFetch(page, {
+    current: [hakemus1, hakemus2],
+    old: [],
+    sessioMuokkaus: false,
+  });
+  await mockAuthenticatedUser(page);
+  await mockSession(page);
+  await page.goto('');
+  const activehakemukset = page.getByTestId('active-hakemukset');
+  await expect(
+    activehakemukset.getByRole('link', { name: 'Muokkaa hakemusta' }),
+  ).toHaveAttribute('href', /\/hakemus\?modify=secret-\d+$/);
+});
+
 test('Näyttää käyttäjän hakemukset joiden tulokset ovat osittain valmiit', async ({
   page,
 }) => {
