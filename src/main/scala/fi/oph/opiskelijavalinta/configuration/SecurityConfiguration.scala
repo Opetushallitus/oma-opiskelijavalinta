@@ -41,8 +41,12 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint
 import org.springframework.security.web.authentication.logout.{LogoutHandler, LogoutSuccessHandler}
 import org.springframework.security.web.context.{HttpSessionSecurityContextRepository, SecurityContextRepository}
 import org.springframework.session.FlushMode
+import org.springframework.session.config.SessionRepositoryCustomizer
+import org.springframework.session.jdbc.JdbcIndexedSessionRepository
 import org.springframework.session.jdbc.config.annotation.web.http.EnableJdbcHttpSession
 import org.springframework.session.web.http.{CookieSerializer, DefaultCookieSerializer}
+
+import java.time.Duration
 
 @Configuration
 @EnableWebSecurity
@@ -305,6 +309,15 @@ class SecurityConfiguration {
           .logoutSuccessHandler((request, response, authentication) => response.setStatus(HttpServletResponse.SC_OK))
       )
       .build()
+
+  /* @EnableJdbcHttpSession ohittaa Spring Bootin istuntokonfiguraation, joten server.servlet.session.timeout
+   * täytyy asettaa itse. Muuten käytetään annotaation oletusta (30 min).
+   */
+  @Bean
+  def sessionTimeoutCustomizer(
+    @Value("${server.servlet.session.timeout}") timeout: Duration
+  ): SessionRepositoryCustomizer[JdbcIndexedSessionRepository] =
+    sessionRepository => sessionRepository.setDefaultMaxInactiveInterval(timeout)
 
   @Bean
   def cookieSerializer(): CookieSerializer =
