@@ -30,6 +30,8 @@ server:
     enabled: false
   servlet:
     context-path: /oma-opiskelijavalinta
+    session:
+      timeout: 4h
 
 oauth2:
   client: dummy
