@@ -193,6 +193,9 @@ export function VastaanottoRadio({
           modalParams={modalParams}
           hakutoive={hakutoive}
           tulos={tulos}
+          naytaPaatettavatOikeudet={
+            valittuVastaanotto !== VastaanottoOption.PERU
+          }
           jonottaaYlempaaPaatettavillaOikeuksilla={
             valittuVastaanotto ===
               VastaanottoOption.VASTAANOTA_EHDOLLISESTI_KK &&

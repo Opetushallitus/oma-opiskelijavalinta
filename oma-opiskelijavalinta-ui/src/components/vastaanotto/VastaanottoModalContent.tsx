@@ -18,6 +18,7 @@ export function VastaanottoModalContent({
   hakutoive,
   modalParams,
   tulos,
+  naytaPaatettavatOikeudet,
   jonottaaYlempaaPaatettavillaOikeuksilla,
 }: {
   hakutoive: Hakukohde;
@@ -29,6 +30,7 @@ export function VastaanottoModalContent({
     yps?: string;
   };
   tulos: HakutoiveenTulos;
+  naytaPaatettavatOikeudet: boolean;
   jonottaaYlempaaPaatettavillaOikeuksilla: boolean;
 }) {
   const { t } = useTranslations();
@@ -43,17 +45,18 @@ export function VastaanottoModalContent({
       {YPS && modalParams.yps && (
         <OphTypography>{t(modalParams.yps)}</OphTypography>
       )}
-      {(naytetaankoPeruuntuvatOpiskelupaikat(tulos) ||
-        jonottaaYlempaaPaatettavillaOikeuksilla) && (
-        <PaatettavatOikeudetInfo
-          oikeudet={tulos.paatettavatOpiskeluOikeudet}
-          hakutoive={hakutoive}
-          showLink={false}
-          jonottaaYlempaaPaatettavillaOikeuksilla={
-            jonottaaYlempaaPaatettavillaOikeuksilla
-          }
-        />
-      )}
+      {naytaPaatettavatOikeudet &&
+        (naytetaankoPeruuntuvatOpiskelupaikat(tulos) ||
+          jonottaaYlempaaPaatettavillaOikeuksilla) && (
+          <PaatettavatOikeudetInfo
+            oikeudet={tulos.paatettavatOpiskeluOikeudet}
+            hakutoive={hakutoive}
+            showLink={false}
+            jonottaaYlempaaPaatettavillaOikeuksilla={
+              jonottaaYlempaaPaatettavillaOikeuksilla
+            }
+          />
+        )}
     </ModalBox>
   );
 }
