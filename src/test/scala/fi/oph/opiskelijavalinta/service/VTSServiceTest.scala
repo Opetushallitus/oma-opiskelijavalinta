@@ -23,7 +23,7 @@ import org.junit.jupiter.api.{Assertions, Test, TestInstance}
 import org.junit.jupiter.api.TestInstance.Lifecycle
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
-import org.mockito.{ArgumentMatchers, Mockito}
+import org.mockito.{ArgumentCaptor, ArgumentMatchers, Mockito}
 
 @TestInstance(Lifecycle.PER_METHOD)
 class VTSServiceTest {
@@ -334,5 +334,49 @@ class VTSServiceTest {
     Mockito.verifyNoInteractions(mockSupaService)
     Assertions.assertTrue(tulos.get.hakutoiveet.head.paatettavatOpiskeluOikeudet.isEmpty)
     Assertions.assertEquals(false, tulos.get.hakutoiveet.head.yosCheckFailed)
+  }
+
+  private val paatettavaOikeus: PaatettavaOpiskeluOikeus = PaatettavaOpiskeluOikeus(
+    virtaOpiskeluOikeusId = "virtaOikeusId",
+    organisaatioOid = "1.2.3.4.5",
+    organisaatioNimi = TranslatedName("Daculan AMK", "", ""),
+    virtaNimi = TranslatedName("Daculan hattu", "", ""),
+    supaNimi = TranslatedName("Hatunlierintekijän koulutus", "", "")
+  )
+
+  private def teeVastaanotto(toiminto: AllowedVastaanottoTilaToiminto): VastaanottoRequestBody = {
+    Mockito
+      .when(mockSupaService.fetchOpiskeluOikeudetFromSession(HAKUKOHDE_OID))
+      .thenReturn(Some(List(paatettavaOikeus)))
+    Mockito
+      .when(
+        vtsClient.postVastaanotto(ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any())
+      )
+      .thenReturn(Right("OK"))
+
+    vtsService.doVastaanotto(HAKEMUS_OID, HAKUKOHDE_OID, toiminto)
+
+    val body: ArgumentCaptor[String] = ArgumentCaptor.forClass(classOf[String])
+    Mockito
+      .verify(vtsClient)
+      .postVastaanotto(ArgumentMatchers.eq(HAKEMUS_OID), ArgumentMatchers.eq(HAKUKOHDE_OID), body.capture())
+    objectMapper.readValue(body.getValue, classOf[VastaanottoRequestBody])
+  }
+
+  @Test
+  def eiLahetaPaatettaviaOpiskeluOikeuksiaKunPaikkaPerutaan(): Unit = {
+    Assertions.assertEquals(
+      VastaanottoRequestBody("Peru", List.empty),
+      teeVastaanotto(AllowedVastaanottoTilaToiminto.Peru)
+    )
+  }
+
+  @ParameterizedTest
+  @CsvSource(Array("VastaanotaSitovasti", "VastaanotaSitovastiPeruAlemmat", "VastaanotaEhdollisesti"))
+  def lahettaaPaatettavatOpiskeluOikeudetKunPaikkaVastaanotetaan(toiminto: String): Unit = {
+    Assertions.assertEquals(
+      VastaanottoRequestBody(toiminto, List(paatettavaOikeus)),
+      teeVastaanotto(AllowedVastaanottoTilaToiminto.valueOf(toiminto))
+    )
   }
 }

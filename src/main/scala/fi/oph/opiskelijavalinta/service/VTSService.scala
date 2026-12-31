@@ -196,9 +196,11 @@ class VTSService @Autowired (
     hakukohdeOid: String,
     vastaanotto: AllowedVastaanottoTilaToiminto
   ): Option[String] = {
-    val oikeudet: Option[List[PaatettavaOpiskeluOikeus]] = supaService.fetchOpiskeluOikeudetFromSession(hakukohdeOid)
-    val requestBody                                      =
-      mapper.writeValueAsString(VastaanottoRequestBody(vastaanotto.toString, oikeudet.getOrElse(List.empty)))
+    // Peruminen ei päätä opiskeluoikeuksia, joten niitä ei lähetetä tallennettavaksi
+    val oikeudet: List[PaatettavaOpiskeluOikeus] =
+      if (vastaanotto == AllowedVastaanottoTilaToiminto.Peru) List.empty
+      else supaService.fetchOpiskeluOikeudetFromSession(hakukohdeOid).getOrElse(List.empty)
+    val requestBody = mapper.writeValueAsString(VastaanottoRequestBody(vastaanotto.toString, oikeudet))
     vtsClient.postVastaanotto(hakemusOid, hakukohdeOid, requestBody) match {
       case Left(e: VtsBadRequestException) =>
         LOG.warn(s"Vastaanotto hylättiin hakemukselle $hakemusOid, hakukohteelle $hakukohdeOid: ${e.getMessage}")

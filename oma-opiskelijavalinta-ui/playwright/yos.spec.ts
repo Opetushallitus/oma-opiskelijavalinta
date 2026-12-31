@@ -22,6 +22,7 @@ import { KOUTA_DATE_FORMAT, toFinnishDate } from '@/lib/time-utils';
 import {
   type HakutoiveenTulosDto,
   type PaatettavaOpiskeluOikeus,
+  VastaanottoTila,
 } from '@/lib/valinta-tulos-types';
 
 /*eslint-disable @typescript-eslint/no-non-null-assertion */
@@ -128,6 +129,101 @@ test('Näyttää päättyvät opiskeluoikeudet kk-haun vastaanotossa', async ({
   await expect(
     vastaanottoModal.getByText('Opiskeluoikeutesi päätetään'),
   ).toBeVisible();
+});
+
+test('Ei näytä päättyviä opiskeluoikeuksia modaalissa kun opiskelupaikkaa ei oteta vastaan', async ({
+  page,
+}) => {
+  await setup(page, {
+    ...hakemus2,
+    hakemuksenTulokset: [
+      {
+        ...hakemuksenTulosHyvaksytty,
+        paatettavatOpiskeluOikeudet: PAATETTAVAT_OPISKELUOIKEUDET,
+      },
+    ],
+  });
+  const vastaanotot = page.getByTestId('vastaanotot-hakemus-oid-2');
+  await expect(
+    vastaanotot.getByRole('heading', { name: 'Aiemmat opiskeluoikeutesi pää' }),
+  ).toBeVisible();
+
+  await vastaanotot
+    .getByRole('radio', { name: 'En ota tätä opiskelupaikkaa' })
+    .click();
+  await vastaanotot.getByRole('button', { name: 'Lähetä vastaus' }).click();
+
+  const peruModal = page.getByRole('dialog');
+  await expect(
+    peruModal.getByRole('button', { name: 'En ota opiskelupaikkaa vastaan' }),
+  ).toBeVisible();
+  await expect(
+    peruModal.getByText('Aiemmat opiskeluoikeutesi pää'),
+  ).toBeHidden();
+  await expect(peruModal.getByText('Valkoiset Lakanat Oy')).toBeHidden();
+  await expect(peruModal.getByText('Opiskeluoikeutesi päätetään')).toBeHidden();
+});
+
+test('Ei näytä päättyviä opiskeluoikeuksia hakemuksella kun opiskelupaikkaa ei otettu vastaan', async ({
+  page,
+}) => {
+  await setup(page, {
+    ...hakemus2,
+    hakemuksenTulokset: [
+      {
+        ...hakemuksenTulosHyvaksytty,
+        paatettavatOpiskeluOikeudet: PAATETTAVAT_OPISKELUOIKEUDET,
+      },
+    ],
+  });
+  const hakemus = page.getByTestId('application-hakemus-oid-2');
+  await expect(hakemus.getByText('Valkoiset Lakanat Oy')).toBeVisible();
+
+  await page.route(
+    '**/api/vastaanotto/hakemus/hakemus-oid-2/**',
+    async (route) => {
+      await route.fulfill({ status: 200 });
+    },
+  );
+  // Oikeudet ovat vastauksessa mukana, jotta testi varmistaa ettei niitä näytetä perutulle paikalle
+  await page.route(
+    '**/api/valintatulos/hakemus/hakemus-oid-2/**',
+    async (route) => {
+      await route.fulfill({
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify([
+          {
+            ...hakemuksenTulosHyvaksytty,
+            vastaanotettavuustila: 'EI_VASTAANOTETTAVISSA',
+            vastaanottotila: VastaanottoTila.PERUNUT,
+            paatettavatOpiskeluOikeudet: PAATETTAVAT_OPISKELUOIKEUDET,
+            naytetytPaatettavatOpiskeluoikeudet: PAATETTAVAT_OPISKELUOIKEUDET,
+          },
+        ]),
+      });
+    },
+  );
+
+  await hakemus
+    .getByRole('radio', { name: 'En ota tätä opiskelupaikkaa' })
+    .click();
+  await hakemus.getByRole('button', { name: 'Lähetä vastaus' }).click();
+  await page
+    .getByRole('button', { name: 'En ota opiskelupaikkaa vastaan' })
+    .click();
+
+  await expect(
+    page
+      .getByTestId('vastaanotot-hakemus-oid-2')
+      .getByText('Opiskelupaikkaa ei vastaanotettu', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    hakemus.getByRole('button', { name: 'Lähetä vastaus' }),
+  ).toBeHidden();
+  await expect(hakemus.getByText('Aiemmat opiskeluoikeutesi pää')).toBeHidden();
+  await expect(hakemus.getByText('Valkoiset Lakanat Oy')).toBeHidden();
+  await expect(hakemus.getByText('Opiskeluoikeutesi päätetään')).toBeHidden();
 });
 
 test('Näyttää päättyvät opiskeluoikeudet kun jonotetaan ylempää, eikä näytä lisäinfotekstiä kun ylemmällä ei ole päätettäviä opiskeluoikeuksia', async ({
