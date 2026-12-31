@@ -90,6 +90,13 @@ test('Näyttää käyttäjän ajankohtaiset hakemukset', async ({ page }) => {
   await expect(
     activehakemukset.getByRole('link', { name: 'Muokkaa hakemusta' }),
   ).toHaveAttribute('title', 'Muokkaa hakemusta');
+  // Kirjautunut avaa hakemuksen hakemuspalvelussa istunnollaan, ei salaisuudella
+  await expect(
+    activehakemukset.getByRole('link', { name: 'Muokkaa hakemusta' }),
+  ).toHaveAttribute(
+    'href',
+    /\/hakemus\/auth\/application\/hakemus-oid-\d+\?lang=fi$/,
+  );
   await expect(
     activehakemukset.getByRole('link', { name: 'Näytä hakemus' }),
   ).toHaveAttribute('title', 'Näytä hakemus');
@@ -109,6 +116,23 @@ test('Näyttää käyttäjän ajankohtaiset hakemukset', async ({ page }) => {
       .getByTestId('past-hakemukset')
       .getByText('Sinulla ei ole aiempia hakemuksia.', { exact: true }),
   ).toBeVisible();
+});
+
+test('Muokkauslinkki käyttää salaisuutta, kun sessiolinkki ei ole käytössä', async ({
+  page,
+}) => {
+  await mockHakemuksetFetch(page, {
+    current: [hakemus1, hakemus2],
+    old: [],
+    sessioMuokkaus: false,
+  });
+  await mockAuthenticatedUser(page);
+  await mockSession(page);
+  await page.goto('');
+  const activehakemukset = page.getByTestId('active-hakemukset');
+  await expect(
+    activehakemukset.getByRole('link', { name: 'Muokkaa hakemusta' }),
+  ).toHaveAttribute('href', /\/hakemus\?modify=secret-\d+$/);
 });
 
 test('Näyttää käyttäjän hakemukset joiden tulokset ovat osittain valmiit', async ({

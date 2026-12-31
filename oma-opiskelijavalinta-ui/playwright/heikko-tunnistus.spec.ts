@@ -126,6 +126,10 @@ test.describe('Heikko tunnistautuminen: hakemukset', () => {
     await expect(
       page.getByRole('link', { name: 'Muokkaa hakemusta' }),
     ).toBeVisible();
+    // Linkillä tunnistautunut avaa hakemuksen salaisuudella
+    await expect(
+      page.getByRole('link', { name: 'Muokkaa hakemusta' }),
+    ).toHaveAttribute('href', /\/hakemus\?modify=secret-1$/);
     await expect(
       page.getByText('Hurrikaaniopisto, Hiekkalinnan kampus'),
     ).toBeVisible();

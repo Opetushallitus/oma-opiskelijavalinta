@@ -7,7 +7,7 @@ import fi.oph.opiskelijavalinta.service.{AuthorizationService, HakemuksetService
 import fi.oph.opiskelijavalinta.util.{LogHakemus, LogPaatettavatOpiskeluOikeudet, LogUtil}
 import jakarta.servlet.http.HttpServletRequest
 import org.slf4j.{Logger, LoggerFactory}
-import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.beans.factory.annotation.{Autowired, Value}
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.{GetMapping, RequestMapping, RestController}
 
@@ -20,6 +20,12 @@ class HakemuksetResource @Autowired (
 ) {
 
   val LOG: Logger = LoggerFactory.getLogger(classOf[HakemuksetResource]);
+
+  // Kun kytkin on päällä (oletus), Suomi.fi- tai eIDAS-kirjautunut avaa hakemuksen hakemuspalvelussa
+  // kirjautumisellaan. Muuten ja linkillä tunnistautuneelle muokkauslinkki käyttää salaisuutta. Kytkimellä voidaan
+  // palata salaisuuslinkkiin ilman uutta julkaisua, jos hakemuspalvelun istuntopohjainen avaus perutaan.
+  @Value("${oma-opiskelijavalinta.sessiomuokkaus:true}")
+  val sessioMuokkausEnabled: Boolean = true
 
   @GetMapping(path = Array(""))
   def response(request: HttpServletRequest): ResponseEntity[HakemuksetEnriched] = {
@@ -55,7 +61,7 @@ class HakemuksetResource @Autowired (
     LOG.info(
       s"Haettu hakemukset valinnan tila tiedoilla: ${(hakemukset.current ++ hakemukset.old).map(h => LogHakemus(h.oid, h.hakemuksenTulokset.map(LogUtil.toValintaTulos)).toString).foldLeft("")((a, b) => String.join("\n", a, b))}"
     )
-    ResponseEntity.ok(hakemukset)
+    ResponseEntity.ok(hakemukset.copy(sessioMuokkaus = sessioMuokkausEnabled && !linkUser))
   }
 
   private def mapTuloksetWithJwtsForLinkUser(hakemus: HakemusEnriched, hakijaOid: String): HakemusEnriched = {

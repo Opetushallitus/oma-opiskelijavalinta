@@ -3,7 +3,7 @@ import { OphTypography } from '@opetushallitus/oph-design-system';
 import { useTranslations } from '@/hooks/useTranslations';
 import { QuerySuspenseBoundary } from '../QuerySuspenseBoundary';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { getHakemukset } from '@/lib/hakemus-service';
+import { hakemuksetQueryOptions } from '@/lib/hakemus-service';
 import { isEmpty, isNonNullish } from 'remeda';
 import { HakemusContainer } from './HakemusContainer';
 import { InfoBox } from '../InfoBox';
@@ -79,10 +79,7 @@ export function determineHakemusType({
 function EpaonnistuneetHakemuksetList() {
   const { t } = useTranslations();
 
-  const { data: hakemukset } = useSuspenseQuery({
-    queryKey: ['hakemukset'],
-    queryFn: getHakemukset,
-  });
+  const { data: hakemukset } = useSuspenseQuery(hakemuksetQueryOptions);
 
   const epaonnistuneet = [...hakemukset.current, ...hakemukset.old].filter(
     (h) => h.enrichmentFailed,
@@ -98,10 +95,7 @@ function EpaonnistuneetHakemuksetList() {
 function HakemuksetList() {
   const { t } = useTranslations();
 
-  const { data: hakemukset } = useSuspenseQuery({
-    queryKey: ['hakemukset'],
-    queryFn: getHakemukset,
-  });
+  const { data: hakemukset } = useSuspenseQuery(hakemuksetQueryOptions);
 
   const nonFailed = hakemukset.current.filter((h) => !h.enrichmentFailed);
 
@@ -117,10 +111,7 @@ function HakemuksetList() {
 function MenneetHakemuksetList() {
   const { t } = useTranslations();
 
-  const { data: hakemukset } = useSuspenseQuery({
-    queryKey: ['hakemukset'],
-    queryFn: getHakemukset,
-  });
+  const { data: hakemukset } = useSuspenseQuery(hakemuksetQueryOptions);
 
   const nonFailed = hakemukset.old.filter((h) => !h.enrichmentFailed);
 

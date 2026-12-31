@@ -1,4 +1,4 @@
-import { getHakemukset } from '@/lib/hakemus-service';
+import { hakemuksetQueryOptions } from '@/lib/hakemus-service';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { isEmpty, isNonNullish } from 'remeda';
 import { determineHakemusType } from './Hakemukset';
@@ -7,10 +7,7 @@ import { useTranslations } from '@/hooks/useTranslations';
 
 function LinkHakemusContent() {
   const { t } = useTranslations();
-  const { data: hakemukset } = useSuspenseQuery({
-    queryKey: ['hakemukset'],
-    queryFn: getHakemukset,
-  });
+  const { data: hakemukset } = useSuspenseQuery(hakemuksetQueryOptions);
 
   if (hakemukset.current.concat(hakemukset.old).length > 1) {
     console.error(
